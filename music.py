@@ -3,8 +3,8 @@ from mistyPy.Robot import Robot
 
 misty = Robot("192.168.0.149")
 
-FILE_ON_MAC = "baby.mp3"   # the file in the Python-SDK folder
-FILE_ON_MISTY = "baby.mp3" # the name it will have on Misty
+FILE_ON_MAC = "drake.mp3"   # the file in the Python-SDK folder
+FILE_ON_MISTY = "drake.mp3" # the name it will have on Misty
 
 # # Read the MP3 and convert it to text Misty can receive
 # with open(FILE_ON_MAC, "rb") as f:
