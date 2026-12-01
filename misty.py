@@ -13,9 +13,9 @@ from mistyPy.Robot import Robot
 from mistyPy.Events import Events
 
 
-GONE_AFTER_SECONDS = 3.0 # A face is treated as gone if Misty has not seen it recently.
+GONE_AFTER_SECONDS = 5.0 # A face is treated as gone if Misty has not seen it recently.
 FACE_DEBOUNCE_MS = 300 # Face event frequency.
-ENGAGEMENT_DWELL_SECONDS = 3.0 # Require a person to remain visible before starting conversation. This prevents Misty from talking to every passerby.
+ENGAGEMENT_DWELL_SECONDS = 1.5 # Require a person to remain visible before starting conversation. This prevents Misty from talking to every passerby.
 WAIT_FOR_CARD_SECONDS = 10 # Waiting for AR card.
 CARD_REMINDER_SECONDS = 5 # Give one polite reminder while waiting.
 AR_DICTIONARY = 7
@@ -193,7 +193,7 @@ def small_wave():
 def beat_gesture():
     misty.move_arms(None,30,duration=0.25)
     time.sleep(0.25)
-    misty.move_arms(None,90,duration=0.35)
+    misty.move_arms(None,15,duration=0.25)
 
 #something to look inviting when someone starts 
 def open_invitation_gesture():
@@ -252,41 +252,58 @@ def notice_passed_person():
 def do_dance():
     show_face("happy")
     return_gaze()
-    say("Let's dance!")
-    misty.drive_time(linearVelocity=0, angularVelocity=-100, timeMs=8550)
+    say("Number 1? Okay! Let's dance!")
+    misty.display_image("e_EcstacyStarryEyed")
     misty.move_arms(-25, -25, duration=0.6)
-    for _ in range(3):
-        move_head(pitch=0,roll=-5,yaw=-15,duration=0.3)
-        move_head(pitch=0,roll=5,yaw=15,duration=0.3)
-        misty.move_arms(90,90,duration=0.8)
+    for _ in range(4):
+        misty.move_arms(-90, -90, duration=0.8)
+        move_head(pitch=0, roll=-5, yaw=-15, duration=0.3)
+        misty.change_led(0, 0, 255)  # blue
+        move_head(pitch=0, roll=5, yaw=15, duration=0.3)
+        misty.change_led(0, 255, 0)  # green
+        misty.move_arms(90, 90, duration=0.8)
+        misty.change_led(255, 0, 0)  # red
     neutral_head()
+    show_face("idle")
+    misty.change_led(255, 255, 255) #always reset to white after for song and yamadas calm emotion 
 
 def do_sing():
     show_face("happy")
     return_gaze()
-    musicLib = ["baby.mp3", "beautiful.mp3"]
-    song = random.choice(musicLib)
+    misty.start_action("surprise")
+    musicLib = ["baby.mp3", "beautiful.mp3", "charli.mp3", "drake.mp3", "kanye.mp3", "pitbull.mp3"]
+    song = random.choice(musicLib) 
     say("Number 2! Here's a little song for you.") 
-    misty.change_led(0, 0, 255)
+    misty.change_led(255, 157, 0) #amber yellow for song and yamadas happiness
     misty.play_audio(fileName=song, volume=100)
     time.sleep(12)  # wait for the clip to finish
-    misty.change_led(100, 70, 160)
+    misty.change_led(255, 255, 255) #always reset to white after for song and yamadas calm emotion 
 
 def do_joke():
-    jokeLib = [["Why did the robot go on a diet?", "Because it had too many bytes!"], ["Why was the robot so bad at soccer?", "Because it kept kicking up sparks!"], ["Why did the robot cross the road?", "To get to the other side!"]]
+    jokeLib = [
+        ["Why did the robot go on a diet?", "Because it had too many bytes!"],
+        ["Why was the robot so bad at soccer?", "Because it kept kicking up sparks!"],
+        ["Why did the robot cross the road?", "To get to the other side!"],
+        ["Why did the robot get a bad grade?", "It kept making too many bugs in its work!"],
+        ["What do you call a robot that always takes the long way?", "R2 detour!"],
+        ["Why did the robot apply to art school?", "It had a lot of pixels to express!"],
+        ["Why don't robots ever get lost?", "They always follow their path!"],
+        ["What did the robot say after its first date?", "I'm feeling a little charged up!"],
+    ]
     currentJoke = random.choice(jokeLib)
     show_face("happy")
     return_gaze()
     say("You chose ID number 3! I have a joke for you.")
     time.sleep(0.4)
+    misty.change_led(255, 132, 0) #surpise color from song and yamada 2018 follow up student with seven distinct emotions instead
     mutual_gaze()
     say(currentJoke[0])
-    # Do not stare while waiting for punchline anticipation.
-    gaze_aversion("side")
-    time.sleep(1.0)
+    thinking_pose()
+    misty.start_action("surprise")
     return_gaze()
     say(currentJoke[1])
     say("Ha ha! I hope you liked that one.")
+    misty.change_led(255, 255, 255) #always reset to white after for song and yamadas calm emotion 
     
 ACTIVITIES = {
     "dance": do_dance,
@@ -305,7 +322,8 @@ def explain_choices():
     say("2 is a song.") #originally blue
     beat_gesture()
     say("3 is a joke.") #originally yellow
-    say("Hold your card up to the glass.")
+    say("Hold your card up to the glass to play!")
+    misty.start_action("listen")
     gaze_aversion("side")
 
 
@@ -342,14 +360,19 @@ def wait_for_card():
         
 #AR card logic
 def acknowledge_card(tag):
+    global last_seen_time
     color = TAG_LABEL[tag]
     activity = TAG_FOR_ACTIVITY[tag]
     thinking_pose()
     time.sleep(0.7)
     return_gaze()
     show_face("happy")
-    say(f"You chose {color.capitalize()}! Good choice.", pause=1.3)
-    ACTIVITIES[activity]()
+    # say(f"You chose {color.capitalize()}! Good choice.", pause=1.3)
+    try:
+        ACTIVITIES[activity]()
+    finally:
+        # Misty turns during dance, so we want to ensure that the person is still acknowledged after
+        last_seen_time = time.time()
 
 def polite_goodbye():
     show_face("goodbye")
