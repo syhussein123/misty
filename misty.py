@@ -253,7 +253,6 @@ def do_dance():
     show_face("happy")
     return_gaze()
     say("Number 1? Okay! Let's dance!")
-    misty.start_action("party")
     misty.display_image("e_EcstacyStarryEyed")
     misty.move_arms(-25, -25, duration=0.6)
     for _ in range(4):
@@ -300,9 +299,7 @@ def do_joke():
     mutual_gaze()
     say(currentJoke[0])
     thinking_pose()
-    # Do not stare while waiting for punchline anticipation.
-    gaze_aversion("side")
-    time.sleep(1.0)
+    misty.start_action("surprise")
     return_gaze()
     say(currentJoke[1])
     say("Ha ha! I hope you liked that one.")
