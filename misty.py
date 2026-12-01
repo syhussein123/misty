@@ -4,8 +4,9 @@ from mistyPy.Robot import Robot
 
 # Run once to update the command list. Comment this out after it succeeds.
 #RobotGenerator("192.168.86.40")
-
-misty = Robot("192.168.86.40")
+RobotGenerator("192.168.0.149")
+#misty = Robot("192.168.86.40")
+misty = Robot("192.168.0.149")
 import time
 import random
 import threading
@@ -15,7 +16,7 @@ from mistyPy.Events import Events
 
 GONE_AFTER_SECONDS = 5.0 # A face is treated as gone if Misty has not seen it recently.
 FACE_DEBOUNCE_MS = 300 # Face event frequency.
-ENGAGEMENT_DWELL_SECONDS = 1.5 # Require a person to remain visible before starting conversation. This prevents Misty from talking to every passerby.
+ENGAGEMENT_DWELL_SECONDS = 2.5 # Require a person to remain visible before starting conversation. This prevents Misty from talking to every passerby.
 WAIT_FOR_CARD_SECONDS = 10 # Waiting for AR card.
 CARD_REMINDER_SECONDS = 5 # Give one polite reminder while waiting.
 AR_DICTIONARY = 7
@@ -30,7 +31,7 @@ TAG_FOR_ACTIVITY = {
 TAG_LABEL = {
     1: "1",
     2: "2",
-    3: "3",
+    3: "3", 
 }
 #proxemic variables
 FAR_DISTANCE = 250 
@@ -81,7 +82,7 @@ def show_face(name):
 def say(text, pause=None):
     # Speak and wait long enough to avoid overlapping lines.
     print("MISTY:", text) #terminal view so we know what is going on
-    misty.set_default_volume(75)
+    misty.set_default_volume(100)
     misty.speak(text, speechRate = 1.75)
     if pause is None:
         pause = max(1.4, len(text) / 13) #trying to figure out how long to wait in between sentences that are back to back 
@@ -165,6 +166,21 @@ def soft_gaze():
     bearing = latest_face.get("bearing") or 0
     yaw = clamp(bearing, -8, 8)
     move_head(pitch=4, roll=0, yaw=yaw, duration=0.5)
+
+def idle_glance():
+    # Slow, small left-right glances used only when no one is in view.
+    # Keep the yaw small so the neck stays comfortable.
+    for yaw in (6, -6, 3, -3, 0):
+        move_head(pitch=0, roll=0, yaw=yaw, duration=1.5)
+        time.sleep(1.0)
+
+def idle_loop():
+    while True:
+        time.sleep(8)
+        # Glance around only when no visit is happening and no one is in view
+        if not face_is_present() and not conversation_lock.locked():
+            idle_glance()
+
 
 # ============================================================
 # GESTURES
@@ -356,6 +372,7 @@ def wait_for_card():
             reminder_done = True
         if elapsed >= WAIT_FOR_CARD_SECONDS:
             accepting_cards = False
+            say("I didn't see your card. " "Let's try again later!", "Bye for now!")
             return None
         
 #AR card logic
@@ -383,6 +400,7 @@ def polite_goodbye():
     # if user walks away mid gam
     else:
         print("[Visitor already left - silent reset]")
+        say("Bye for `now! I hope you have a great day!")
     neutral_head()
     misty.move_arms(90,90,duration=0.8)
     show_face("idle")
@@ -411,7 +429,7 @@ def run_conversation():
         say("Oh, hello there!", pause=1.0)
         wave()
         return_gaze()
-        say("I'm Misty. " "Let's play a quick activity!")
+        say("I'm Pip, your Brain Break Robot!" "Let's play a quick activity!")
         open_invitation_gesture()
         explain_choices()
         rounds = 0
@@ -504,6 +522,8 @@ try:
     misty.start_ar_tag_detector(dictionary=AR_DICTIONARY,tagSizeMm=TAG_SIZE_MM)
     misty.start_object_detector(minimumConfidence=0.5)
     threading.Thread(target=status_monitor, daemon=True).start()
+    threading.Thread(target=idle_loop, daemon=True).start()
+    misty.display_image("e_Love.jpg")
     print("Window-display Misty is ready.", flush=True)
     misty.keep_alive()
 finally:
